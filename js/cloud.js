@@ -11,7 +11,7 @@ const SDK = `https://www.gstatic.com/firebasejs/${V}`;
 
 export const habilitada = Boolean(config.apiKey && config.projectId);
 
-let fb = null, auth = null, db = null, usuario = null;
+let fb = null, auth = null, db = null, usuario = null, listo = false;
 const authListeners = new Set();
 
 async function sdk() {
@@ -37,6 +37,7 @@ export async function iniciar() {
   const s = await sdk();
   try { await s.getRedirectResult(auth); } catch (e) { console.warn('redirect', e); }
   s.onAuthStateChanged(auth, u => {
+    listo = true;
     usuario = u ? { uid: u.uid, nombre: u.displayName || '', email: u.email || '', foto: u.photoURL || '' } : null;
     authListeners.forEach(f => f(usuario));
   });
@@ -44,6 +45,7 @@ export async function iniciar() {
 
 export const onAuth = f => { authListeners.add(f); return () => authListeners.delete(f); };
 export const actual = () => usuario;
+export const authListo = () => listo;
 
 export async function entrar() {
   const s = await sdk();
@@ -58,6 +60,40 @@ export async function entrar() {
 }
 
 export async function salir() { const s = await sdk(); await s.signOut(auth); }
+
+/** Crear cuenta con correo y contraseña. */
+export async function registrar(nombre, email, clave) {
+  const s = await sdk();
+  const cred = await s.createUserWithEmailAndPassword(auth, email, clave);
+  if (nombre) {
+    await s.updateProfile(cred.user, { displayName: nombre });
+    if (usuario?.uid === cred.user.uid) usuario.nombre = nombre;
+  }
+  return cred.user;
+}
+
+export async function entrarCorreo(email, clave) { const s = await sdk(); return s.signInWithEmailAndPassword(auth, email, clave); }
+export async function recuperar(email) { const s = await sdk(); return s.sendPasswordResetEmail(auth, email); }
+
+/** Mensajes de error de Firebase Auth en español. */
+export function mensaje(e) {
+  const m = {
+    'auth/invalid-email': 'El correo no es válido.',
+    'auth/missing-password': 'Escribe tu contraseña.',
+    'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
+    'auth/email-already-in-use': 'Ya existe una cuenta con ese correo. Inicia sesión.',
+    'auth/invalid-credential': 'Correo o contraseña incorrectos.',
+    'auth/wrong-password': 'Correo o contraseña incorrectos.',
+    'auth/user-not-found': 'No hay una cuenta con ese correo.',
+    'auth/user-disabled': 'Esta cuenta está deshabilitada.',
+    'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos o recupera tu contraseña.',
+    'auth/network-request-failed': 'Sin conexión a internet.',
+    'auth/unauthorized-domain': 'Este dominio no está autorizado en Firebase (Authentication → Configuración → Dominios autorizados).',
+    'auth/operation-not-allowed': 'El acceso con correo y contraseña no está habilitado en Firebase (Authentication → Método de acceso → Correo electrónico/contraseña).',
+    'auth/account-exists-with-different-credential': 'Ese correo ya está registrado con otro método. Prueba con Google o con tu contraseña.',
+  };
+  return m[e?.code] || 'Algo salió mal' + (e?.code ? ` (${e.code})` : '') + '. Inténtalo de nuevo.';
+}
 
 const ref = (...p) => fb.doc(db, 'users', usuario.uid, ...p);
 const col = n => fb.collection(db, 'users', usuario.uid, n);

@@ -124,6 +124,14 @@ export function setHabito(fecha, clave, valor) {
   return commit();
 }
 
+/** Guarda el nombre sin marcar el perfil como completo (lo usa el registro). */
+export function setNombre(nombre) {
+  if (!nombre || state.perfil.nombre) return;
+  state.perfil.nombre = nombre;
+  nube(() => cloud.guardarPerfil(state.perfil));
+  commit();
+}
+
 export function startFresh() { state.demo = true; leaveDemo(); return commit(); }
 
 export function exportJSON() { return JSON.stringify({ ...state, exportado: new Date().toISOString() }, null, 2); }
@@ -177,14 +185,16 @@ export async function cambiarUsuario(u) {
   const anonimo = user ? null : state;   // lo que había sin sesión en este navegador
   user = u; key = `${BASE_KEY}:${u.uid}`;
   const cache = leerLocal(key);
-  if (cache) { state = normalizar(cache); reload(); }
+  state = cache ? normalizar(cache) : vacio();   // nunca mostrar datos de otro usuario o de la demo
+  reload();
   setSync('cargando');
   try {
     const remoto = await cloud.leerTodo();
     // Primera vez en la nube: llevar los datos de este navegador a la cuenta.
     const base = cache && !cache.demo ? cache : anonimo && !anonimo.demo ? anonimo : null;
     state = unir(remoto, base);
-    if (!state.perfil.nombre && u.nombre) state.perfil.nombre = u.nombre.split(' ')[0];
+    const nom = cloud.actual()?.nombre || u.nombre;
+    if (!state.perfil.nombre && nom) state.perfil.nombre = nom.split(' ')[0];
     const faltan = !remoto
       || state.mediciones.length > remoto.mediciones.length
       || Object.keys(state.menus).length > Object.keys(remoto.menus).length

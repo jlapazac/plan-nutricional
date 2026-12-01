@@ -7,6 +7,7 @@ import datos from './modules/datos.js';
 import menu from './modules/menu.js';
 import habitos from './modules/habitos.js';
 import perfil from './modules/perfil.js';
+import authPage from './modules/auth.js';
 
 const MODULOS = { dashboard, datos, menu, habitos, perfil };
 const TITULOS = { dashboard: 'Panel', datos: 'Mediciones', menu: 'Menú del día', habitos: 'Hábitos', perfil: 'Perfil' };
@@ -15,21 +16,19 @@ const SYNC_TXT = { local: '', cargando: 'Cargando tu cuenta…', pendiente: 'Gua
 
 store.load();
 
+const AUTH = ['login', 'registro', 'recuperar'];
+
 function ruta() {
   const [name, ...rest] = location.hash.replace(/^#\/?/, '').split('/');
-  return { name: MODULOS[name] ? name : 'dashboard', param: rest.join('/') || null };
+  return { name: MODULOS[name] || AUTH.includes(name) ? name : 'dashboard', param: rest.join('/') || null };
 }
 
 function banner() {
-  const s = store.get(), u = store.usuario();
+  const s = store.get();
   if (!s.demo && !s.perfil.configurado && ruta().name !== 'perfil')
-    return `<div class="banner"><span><b>Completa tu perfil.</b> Tu talla, edad y actividad son necesarias para calcular bien tu plan.</span><a class="btn sm" href="#/perfil">Ir a mi perfil</a></div>`;
-  if (s.demo) {
-    return `<div class="banner"><span><b>Estás viendo datos de ejemplo.</b> ${cloud.habilitada ? 'Inicia sesión con Google para guardar tus datos y usarlos en cualquier dispositivo, o empieza sin cuenta (solo en este navegador).' : 'Al registrar tu primera medición o guardar tu perfil se borran y empiezas con tus datos.'}</span>
-    <span class="btns">${cloud.habilitada && !u ? `<button class="btn sm" data-login>${GOOGLE}Iniciar sesión con Google</button>` : ''}<button class="btn sm ${cloud.habilitada ? 'ghost' : ''}" data-fresh>Empezar ${cloud.habilitada && !u ? 'sin cuenta' : 'con mis datos'}</button></span></div>`;
-  }
-  if (cloud.habilitada && !u)
-    return `<div class="banner"><span><b>Tus datos están solo en este navegador.</b> Inicia sesión con Google para guardarlos en la nube y verlos desde tu celular o cualquier computadora.</span><button class="btn sm" data-login>${GOOGLE}Iniciar sesión con Google</button></div>`;
+    return `<div class="banner"><span><b>Completa tu perfil${s.perfil.nombre ? ', ' + esc(s.perfil.nombre) : ''}.</b> Tu talla, edad y actividad son necesarias para calcular bien tu plan.</span><a class="btn sm" href="#/perfil">Ir a mi perfil</a></div>`;
+  if (s.demo && !cloud.habilitada)
+    return `<div class="banner"><span><b>Estás viendo datos de ejemplo.</b> Al registrar tu primera medición o guardar tu perfil se borran y empiezas con tus datos.</span><button class="btn sm" data-fresh>Empezar con mis datos</button></div>`;
   return '';
 }
 
@@ -49,7 +48,7 @@ function cuenta(_st, err) {
 }
 
 function bind(root) {
-  $$('[data-logout]', root).forEach(b => b.onclick = () => cloud.salir());
+  $$('[data-logout]', root).forEach(b => b.onclick = async () => { await cloud.salir(); history.replaceState(null, '', '#/login'); render(); });
   $$('[data-fresh]', root).forEach(b => b.onclick = () => { store.startFresh(); location.hash = '#/perfil'; render(); });
 }
 
@@ -69,12 +68,45 @@ function pie() {
   return `<p class="foot">Cálculos de referencia con datos de tu balanza. No reemplaza la orientación de un nutricionista o médico. ${u ? `Tus datos se guardan en tu cuenta (${esc(u.email)}) y se sincronizan entre dispositivos.` : 'Tus datos se guardan solo en este navegador: usa “Exportar” en Mediciones para tener una copia.'}</p>`;
 }
 
+function splash(txt) {
+  document.body.classList.add('gate');
+  $('#view').innerHTML = `<div class="splash"><svg viewBox="0 0 32 32" width="56" height="56" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0f5c45"/><path d="M7 18h5l2-6 4 11 2-5h5" fill="none" stroke="#b8f02a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><p class="mute">${esc(txt)}</p></div>`;
+}
+
+function volverA() {
+  let v = '#/dashboard';
+  try { v = sessionStorage.getItem('volver') || v; sessionStorage.setItem('volver', ''); } catch {}
+  return v;
+}
+
 function render() {
-  const { name, param } = ruta();
+  let { name, param } = ruta();
   disposeCharts();
+  const view = $('#view');
+
+  if (cloud.habilitada) {
+    if (!cloud.authListo()) return splash('Cargando…');
+    const u = store.usuario();
+    if (!u) {
+      if (!AUTH.includes(name)) {
+        try { sessionStorage.setItem('volver', location.hash || '#/dashboard'); } catch {}
+        history.replaceState(null, '', '#/login'); name = 'login';
+      }
+      document.body.classList.add('gate');
+      document.title = `${{ login: 'Iniciar sesión', registro: 'Crear cuenta', recuperar: 'Recuperar contraseña' }[name]} · Plan Nutricional`;
+      view.innerHTML = '<div id="mod"></div>';
+      authPage(view.querySelector('#mod'), { cloud, store, modo: name });
+      return;
+    }
+    if (AUTH.includes(name)) {
+      history.replaceState(null, '', volverA()); ({ name, param } = ruta());
+      if (AUTH.includes(name)) { history.replaceState(null, '', '#/dashboard'); name = 'dashboard'; }
+    }
+  } else if (AUTH.includes(name)) { history.replaceState(null, '', '#/dashboard'); name = 'dashboard'; }
+
+  document.body.classList.remove('gate');
   $$('.nav a[data-route]').forEach(a => { a.classList.toggle('on', a.dataset.route === name); a.toggleAttribute('aria-current', a.dataset.route === name); });
   document.title = `${TITULOS[name]} · Plan Nutricional`;
-  const view = $('#view');
   view.innerHTML = `<div class="topbar" id="acct"></div><div id="banner"></div><div id="mod"></div>${pie()}`;
   cuenta();
   pintarBanner();
@@ -115,6 +147,6 @@ lastRoute = ruta().name;
 render();
 
 if (cloud.habilitada) {
-  cloud.onAuth(u => store.cambiarUsuario(u));
-  cloud.iniciar().catch(e => { console.error(e); alertar('No se pudo conectar con el servicio de cuentas. La app sigue funcionando en modo local.'); });
+  cloud.onAuth(async u => { const p = store.cambiarUsuario(u); render(); await p; });
+  cloud.iniciar().catch(e => { console.error(e); splash('No se pudo conectar con el servicio de cuentas. Revisa tu conexión y recarga la página.'); });
 }

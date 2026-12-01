@@ -12,6 +12,8 @@ El plan gratuito de Firebase (Spark) alcanza de sobra para este uso.
 ## 2. Activar el inicio de sesión con Google
 1. Menú izquierdo: **Compilación → Authentication → Comenzar**.
 2. Pestaña **Método de acceso** → **Google** → **Habilitar** → elige tu correo de asistencia → **Guardar**.
+   Luego **Agregar proveedor nuevo** → **Correo electrónico/contraseña** → activa el primer interruptor → **Guardar**
+   (para crear cuentas con correo y contraseña).
 3. Pestaña **Configuración → Dominios autorizados → Agregar dominio**: `jlapazac.github.io`
    (`localhost` ya viene incluido para pruebas).
 

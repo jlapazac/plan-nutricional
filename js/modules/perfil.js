@@ -55,7 +55,7 @@ export default function perfil(root, { store, cloud }) {
       try { await store.borrarCuenta(); } catch (e) { borrar.textContent = 'No se pudo borrar'; }
     };
     const salir = $('#salirCta', root);
-    if (salir) salir.onclick = () => cloud.salir();
+    if (salir) salir.onclick = async () => { await cloud.salir(); location.hash = '#/login'; };
 
     $('#f', root).onsubmit = e => {
       e.preventDefault();
