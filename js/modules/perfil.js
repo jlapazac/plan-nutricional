@@ -3,7 +3,7 @@ import { $, esc, fmt, today } from '../util.js';
 import { ACTIVIDAD, OBJETIVOS, plan } from '../calc.js';
 import { EXCLUSIONES } from '../foods.js';
 
-export default function perfil(root, { store }) {
+export default function perfil(root, { store, cloud }) {
   const draw = () => {
     const s = store.get(), pf = s.perfil, p = plan(s.mediciones, pf);
     root.innerHTML = `
@@ -38,6 +38,7 @@ export default function perfil(root, { store }) {
           </div>
           <p class="small mute">Gasto estimado ${Math.round(p.gasto)} kcal · metabolismo basal ${Math.round(p.tmb)} kcal (${esc(p.tmbFuente)})</p>
         </section>` : ''}
+        ${cloud?.habilitada ? cuentaHTML(store.usuario()) : ''}
         <section class="card tint small">
           <h3>Cómo se calcula</h3>
           <p style="margin-bottom:8px">El <b>metabolismo basal</b> viene de tu balanza (si no, se estima con tu masa magra). Se multiplica por tu <b>actividad</b> para obtener el gasto del día.</p>
@@ -46,6 +47,15 @@ export default function perfil(root, { store }) {
         </section>
       </aside>
     </div>`;
+
+    const borrar = $('#borrarNube', root);
+    if (borrar) borrar.onclick = async () => {
+      if (!borrar.dataset.confirm) { borrar.dataset.confirm = 1; borrar.textContent = 'Confirmar: borrar todo de la nube'; return; }
+      borrar.disabled = true; borrar.textContent = 'Borrando…';
+      try { await store.borrarCuenta(); } catch (e) { borrar.textContent = 'No se pudo borrar'; }
+    };
+    const salir = $('#salirCta', root);
+    if (salir) salir.onclick = () => cloud.salir();
 
     $('#f', root).onsubmit = e => {
       e.preventDefault();
@@ -62,4 +72,12 @@ export default function perfil(root, { store }) {
     };
   };
   draw();
+}
+
+function cuentaHTML(u) {
+  if (!u) return `<section class="card"><h3>Cuenta</h3><p class="small mute" style="margin-bottom:12px">Sin sesión: tus datos están solo en este navegador. Inicia sesión con Google para guardarlos en la nube y usarlos en cualquier dispositivo. Lo que ya registraste se sube a tu cuenta.</p><button class="btn" data-login>Iniciar sesión con Google</button></section>`;
+  return `<section class="card"><h3>Cuenta</h3>
+    <p class="small" style="margin-bottom:4px"><b>${esc(u.nombre || 'Tu cuenta')}</b></p>
+    <p class="small mute" style="margin-bottom:12px">${esc(u.email)} · tus datos se sincronizan en todos tus dispositivos.</p>
+    <div class="btns"><button class="btn ghost sm" id="salirCta">Cerrar sesión</button><button class="btn danger sm" id="borrarNube">Borrar mis datos de la nube</button></div></section>`;
 }

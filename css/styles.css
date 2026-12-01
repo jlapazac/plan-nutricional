@@ -173,3 +173,14 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 
 .shot{display:grid;gap:8px}
 input.ocr{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg))}
+
+/* cuenta */
+.topbar{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;min-height:40px;margin:-8px 0 14px}
+.who{display:inline-flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.who img,.who .ini{width:32px;height:32px;border-radius:50%;flex:none}
+.who .ini{display:grid;place-items:center;background:var(--accent);color:#fff}
+.sync{font-size:13px;color:var(--mute)}
+.sync.ok{color:var(--good)}.sync.ok::before{content:"✓ "}
+.sync.error{color:var(--warn)}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn svg{flex:none}

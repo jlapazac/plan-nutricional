@@ -28,7 +28,10 @@ App web para convertir las mediciones de una balanza de composición corporal (c
 index.html            # contenedor y navegación
 css/styles.css        # estilos
 js/app.js             # enrutador por hash
-js/store.js           # almacenamiento (localStorage), importar/exportar
+js/store.js           # estado, caché local, importar/exportar
+js/cloud.js           # inicio de sesión con Google y Firestore
+js/firebase-config.js # configuración del proyecto Firebase
+firestore.rules       # reglas de seguridad de la base de datos
 js/calc.js            # energía, macros, alertas
 js/foods.js           # alimentos y armado de menús
 js/charts.js          # gráficos SVG con tooltip
@@ -38,9 +41,12 @@ js/modules/*.js       # un archivo por módulo
 
 Sin dependencias ni compilación. Para probar en local: `python3 -m http.server` y abrir http://localhost:8000.
 
-## Datos y privacidad
+## Cuentas y datos
 
-Todo se guarda **solo en tu navegador** (`localStorage`). Nada se envía a un servidor: la captura de Xiaomi se lee en tu dispositivo con Tesseract.js, que solo descarga su motor y el idioma español desde jsDelivr la primera vez. Usa *Exportar JSON* en Mediciones para tener una copia o pasar tus datos a otro dispositivo con *Importar*.
+- **Con cuenta de Google** (Firebase Authentication + Cloud Firestore): tus datos se guardan en la nube y se sincronizan entre el celular, la computadora y cualquier navegador. Cada usuario solo puede ver sus propios datos (ver `firestore.rules`). Configuración paso a paso en [FIREBASE.md](FIREBASE.md).
+- **Sin cuenta:** todo se guarda solo en tu navegador (`localStorage`). Al iniciar sesión por primera vez, esos datos se suben a tu cuenta.
+- La captura de Xiaomi se lee en tu dispositivo con Tesseract.js; la imagen no se envía a ningún servidor.
+- *Exportar JSON* en Mediciones genera una copia de seguridad que puedes restaurar con *Importar*.
 
 ## Próximos pasos
 
