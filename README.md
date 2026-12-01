@@ -9,7 +9,7 @@ App web para convertir las mediciones de una balanza de composición corporal (c
 | Módulo | Ruta | Qué hace |
 |---|---|---|
 | Panel | `#/dashboard` | Peso actual, avance hacia la meta, mejoras y alertas, indicadores con su cambio, tendencias de peso, grasa, grasa visceral y músculo |
-| Mediciones | `#/datos` | Registrar, editar y borrar mediciones; historial completo; exportar JSON/CSV e importar copia |
+| Mediciones | `#/datos` | **Leer la captura de pantalla de Xiaomi** (OCR en el navegador), registrar, editar y borrar mediciones; historial completo; exportar JSON/CSV e importar copia |
 | Menú | `#/menu` | Menú del día en gramos y medidas caseras según la última medición; explica cómo ayuda a tu estado actual; guarda todos los menús anteriores |
 | Hábitos | `#/habitos` | Checklist diario (agua, proteína, menú, ejercicio, sin azúcar, sueño), racha y calendario de 4 semanas |
 | Perfil | `#/perfil` | Talla, edad, sexo, actividad, objetivo, peso meta y alimentos que no comes |
@@ -32,6 +32,7 @@ js/store.js           # almacenamiento (localStorage), importar/exportar
 js/calc.js            # energía, macros, alertas
 js/foods.js           # alimentos y armado de menús
 js/charts.js          # gráficos SVG con tooltip
+js/ocr.js             # lectura de capturas de Xiaomi con Tesseract.js
 js/modules/*.js       # un archivo por módulo
 ```
 
@@ -39,12 +40,11 @@ Sin dependencias ni compilación. Para probar en local: `python3 -m http.server`
 
 ## Datos y privacidad
 
-Todo se guarda **solo en tu navegador** (`localStorage`). Nada se envía a un servidor. Usa *Exportar JSON* en Mediciones para tener una copia o pasar tus datos a otro dispositivo con *Importar*.
+Todo se guarda **solo en tu navegador** (`localStorage`). Nada se envía a un servidor: la captura de Xiaomi se lee en tu dispositivo con Tesseract.js, que solo descarga su motor y el idioma español desde jsDelivr la primera vez. Usa *Exportar JSON* en Mediciones para tener una copia o pasar tus datos a otro dispositivo con *Importar*.
 
 ## Próximos pasos
 
 - Frecuencia cardiaca, oxigenación y sueño de la pulsera.
-- Lectura automática de capturas de la app Xiaomi.
 
 ## Aviso
 

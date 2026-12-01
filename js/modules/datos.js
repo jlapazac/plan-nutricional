@@ -1,6 +1,7 @@
 // Módulo Mediciones: registrar, editar, eliminar, historial completo, importar y exportar.
 import { $, esc, fmt, delta, today, download } from '../util.js';
 import { METRICAS } from '../calc.js';
+import { leerCaptura } from '../ocr.js';
 
 const CAMPOS = [
   ['peso', 'Peso (kg)', 0.1, true], ['grasaPct', 'Grasa corporal (%)', 0.1], ['visceral', 'Grasa visceral', 0.1],
@@ -16,14 +17,19 @@ export default function datos(root, { store, param }) {
     const v = edit || { fecha: today() };
     const mets = COLS.map(k => METRICAS.find(x => x.k === k));
     root.innerHTML = `
-    <div class="head"><div><h1>Mediciones</h1><p class="mute">Todo lo que subes de tu balanza queda guardado aquí.</p></div>
+    <div class="head"><div><h1>Mediciones</h1><p class="mute">Todo lo que subes de tu balanza queda guardado aquí. Importar sirve para restaurar una copia exportada de esta app.</p></div>
       <div class="btns"><button class="btn ghost sm" id="exp">Exportar JSON</button><button class="btn ghost sm" id="csv">Exportar CSV</button>
       <label class="btn ghost sm" style="color:var(--accent)">Importar<input type="file" id="imp" accept=".json,application/json" hidden></label></div></div>
 
     <div class="split" style="grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)">
       <section class="card tint">
         <h3>${edit ? 'Editar medición' : 'Nueva medición'}</h3>
-        <p class="small mute" style="margin-bottom:12px">Copia los valores de la app Xiaomi. Solo el peso es obligatorio; mientras más datos, mejor el plan.</p>
+        <div class="shot">
+          <label class="btn" style="width:100%;justify-content:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Leer captura de Xiaomi<input type="file" id="shot" accept="image/*" hidden></label>
+          <div class="bar" id="shotBar" hidden><i style="width:0;background:var(--accent)"></i></div>
+          <p class="small mute" id="shotMsg">Sube la captura de pantalla de tu medición. Se lee en tu dispositivo; la imagen no se envía a ningún servidor.</p>
+        </div>
+        <p class="small mute" style="margin:14px 0 12px">O escribe los valores. Solo el peso es obligatorio; mientras más datos, mejor el plan.</p>
         <form class="fields" id="f">
           <label>Fecha<input type="date" name="fecha" required value="${esc(v.fecha)}" max="${today()}"></label>
           ${CAMPOS.map(([k, n, st, req]) => `<label>${n}<input type="number" inputmode="decimal" name="${k}" step="${st}" min="0" ${req ? 'required' : ''} value="${v[k] ?? ''}"></label>`).join('')}
@@ -63,6 +69,23 @@ export default function datos(root, { store, param }) {
         else { b.dataset.confirm = 1; b.textContent = '¿Seguro?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.confirm; b.textContent = 'Borrar'; } }, 3000); }
       };
     });
+    $('#shot', root).onchange = async e => {
+      const file = e.target.files[0]; e.target.value = '';
+      if (!file) return;
+      const bar = $('#shotBar', root), sm = $('#shotMsg', root), btn = e.target.parentElement;
+      bar.hidden = false; btn.style.opacity = .6; btn.style.pointerEvents = 'none'; sm.className = 'small mute';
+      try {
+        const r = await leerCaptura(file, { talla: s.perfil.talla, onProgress: (p, txt) => { bar.firstElementChild.style.width = Math.round(p * 100) + '%'; sm.textContent = txt; } });
+        const form = $('#f', root);
+        root.querySelectorAll('#f input.ocr').forEach(i => i.classList.remove('ocr'));
+        for (const [k, val] of Object.entries(r.valores)) { const inp = form.elements[k]; if (inp) { inp.value = val; inp.classList.add('ocr'); } }
+        const n = r.encontrados.filter(k => k !== 'fecha').length;
+        sm.className = 'small ' + (r.valores.peso ? 'msg' : 'msg err');
+        sm.textContent = n ? `Leí ${n} de ${CAMPOS.length} valores (resaltados). Revísalos con la captura y pulsa "Guardar medición".${r.valores.peso ? '' : ' No encontré el peso: escríbelo.'}` : 'No pude reconocer valores. Prueba con una captura más nítida o escríbelos.';
+      } catch (err) {
+        sm.className = 'small msg err'; sm.textContent = err.message || 'No se pudo leer la imagen.';
+      } finally { bar.hidden = true; btn.style.opacity = ''; btn.style.pointerEvents = ''; }
+    };
     $('#exp', root).onclick = () => download(`plan-nutricional-${today()}.json`, store.exportJSON());
     $('#csv', root).onclick = () => download(`mediciones-${today()}.csv`, store.exportCSV(), 'text/csv');
     $('#imp', root).onchange = async e => {
