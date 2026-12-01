@@ -33,13 +33,16 @@ function banner() {
   return '';
 }
 
-function cuenta() {
+let errorSync = null;
+function cuenta(_st, err) {
+  if (_st !== undefined) errorSync = _st === 'error' ? err : null;
   const el = $('#acct');
   if (!el) return;
   if (!cloud.habilitada) { el.innerHTML = '<span class="small mute">Modo local · datos en este navegador</span>'; return; }
   const u = store.usuario(), st = store.estadoSync();
   if (!u) { el.innerHTML = `<button class="btn ghost sm" data-login>${GOOGLE}Iniciar sesión</button>`; bind(el); return; }
-  el.innerHTML = `<span class="sync ${st}" role="status">${esc(SYNC_TXT[st] || '')}</span>
+  const txt = st === 'error' && errorSync?.code === 'permission-denied' ? 'Sin permiso para guardar: revisa las reglas de Firestore' : SYNC_TXT[st] || '';
+  el.innerHTML = `<span class="sync ${st}" role="status">${esc(txt)}</span>
     <a class="who" href="#/perfil" title="${esc(u.email)}">${u.foto ? `<img src="${esc(u.foto)}" alt="" referrerpolicy="no-referrer" width="32" height="32">` : `<span class="ini">${esc((u.nombre || u.email || '?')[0].toUpperCase())}</span>`}<span>${esc(u.nombre.split(' ')[0] || u.email)}</span></a>
     <button class="btn ghost sm" data-logout>Salir</button>`;
   bind(el);
