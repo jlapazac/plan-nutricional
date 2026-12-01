@@ -1,19 +1,51 @@
-# Plan nutricional
+# Plan Nutricional
 
-App web de una sola página que convierte las mediciones de una balanza de composición corporal (peso, % de grasa, grasa visceral, masa muscular, metabolismo basal…) en un plan de comidas diario.
+App web para convertir las mediciones de una balanza de composición corporal (como la balanza Xiaomi) en un **plan de nutrición diario**, con panel de progreso, alertas, historial de mediciones y de menús, y seguimiento de hábitos.
 
-**Demo:** se publica con GitHub Pages desde la rama `main` (carpeta raíz).
+**Demo:** https://jlapazac.github.io/plan-nutricional/ (arranca con datos de ejemplo inventados)
 
-## Qué calcula
-- **Gasto diario** = metabolismo basal de la balanza × nivel de actividad.
-- **Déficit calórico moderado**: hasta 20 % (máx. 500 kcal) si la grasa corporal está por encima del rango saludable; nunca por debajo del metabolismo basal.
-- **Ajuste por tendencia**: +150 kcal si se baja más del 1 % del peso por semana; −100 kcal si el peso no baja en 2 semanas.
-- **Macros**: proteína 2 g/kg de masa magra, grasa 27 % de las calorías, el resto carbohidratos.
-- **Menú** repartido en desayuno (25 %), almuerzo (35 %), media tarde (10 %) y cena (30 %), con gramos y medidas caseras.
+## Módulos
 
-## Datos
-En GitHub Pages los datos se guardan solo en el navegador (`localStorage`). La demo arranca con valores de ejemplo.
-Abierta como artefacto en claude.ai, usa la base de datos del artefacto y además puede leer capturas de la app de Xiaomi y crear menús con Claude.
+| Módulo | Ruta | Qué hace |
+|---|---|---|
+| Panel | `#/dashboard` | Peso actual, avance hacia la meta, mejoras y alertas, indicadores con su cambio, tendencias de peso, grasa, grasa visceral y músculo |
+| Mediciones | `#/datos` | Registrar, editar y borrar mediciones; historial completo; exportar JSON/CSV e importar copia |
+| Menú | `#/menu` | Menú del día en gramos y medidas caseras según la última medición; explica cómo ayuda a tu estado actual; guarda todos los menús anteriores |
+| Hábitos | `#/habitos` | Checklist diario (agua, proteína, menú, ejercicio, sin azúcar, sueño), racha y calendario de 4 semanas |
+| Perfil | `#/perfil` | Talla, edad, sexo, actividad, objetivo, peso meta y alimentos que no comes |
+
+## Cómo calcula
+
+- **Gasto diario** = metabolismo basal (de la balanza; si no hay, Katch-McArdle o Mifflin-St Jeor) × actividad.
+- **Objetivo bajar grasa**: déficit de hasta 20 % (máx. 500 kcal), nunca por debajo del metabolismo basal. **Ganar músculo**: +250 kcal.
+- **Ajuste por tendencia**: +150 kcal si bajas más del 1 % del peso por semana; −100 kcal si no bajas en 2 semanas.
+- **Macros**: proteína 2 g/kg de masa magra (2,2 para ganar músculo), grasa 27 % de las calorías, resto carbohidratos.
+- **Menú**: desayuno 25 %, almuerzo 35 %, media tarde 10 %, cena 30 %, con alimentos comunes en Perú y sustitutos para lo que excluyas.
+
+## Estructura
+
+```
+index.html            # contenedor y navegación
+css/styles.css        # estilos
+js/app.js             # enrutador por hash
+js/store.js           # almacenamiento (localStorage), importar/exportar
+js/calc.js            # energía, macros, alertas
+js/foods.js           # alimentos y armado de menús
+js/charts.js          # gráficos SVG con tooltip
+js/modules/*.js       # un archivo por módulo
+```
+
+Sin dependencias ni compilación. Para probar en local: `python3 -m http.server` y abrir http://localhost:8000.
+
+## Datos y privacidad
+
+Todo se guarda **solo en tu navegador** (`localStorage`). Nada se envía a un servidor. Usa *Exportar JSON* en Mediciones para tener una copia o pasar tus datos a otro dispositivo con *Importar*.
+
+## Próximos pasos
+
+- Frecuencia cardiaca, oxigenación y sueño de la pulsera.
+- Lectura automática de capturas de la app Xiaomi.
 
 ## Aviso
+
 Cálculos de referencia. No reemplaza la orientación de un nutricionista o médico.
